@@ -828,10 +828,10 @@ summary::-webkit-details-marker{display:none}
 .stats button+button{border-left:1px solid #d8dece}
 .stats b{font:600 30px Georgia}
 .groups{margin-top:12px}
-.groups button,.backup button{display:flex;width:100%;gap:15px;padding:16px 2px;justify-content:start;border-bottom:1px solid var(--hair)}
+.groups button{display:flex;width:100%;gap:15px;padding:16px 2px;justify-content:start;border-bottom:1px solid var(--hair)}
 .groups span{margin-left:auto;color:#78796f}
 .groups svg:last-child{width:16px;color:#78796f}
-.backup{margin-top:28px}.backup button{border:0;color:var(--olive)}
+
 #location,#more{border-block:1px solid var(--hair)}
 form summary{display:flex;align-items:center;gap:10px;color:var(--olive);cursor:pointer;padding:14px 0}
 form summary svg:last-child{margin-left:auto;width:17px}
@@ -843,10 +843,10 @@ dialog:has(form){padding-top:0}
 .sheetbar .round{background:none}
 .copy p:empty,.copy .chips:empty{display:none}
 nav button{min-height:44px}
-@media(min-width:760px){.welcome{min-height:calc(100svh - 235px)}.stats,.groups,.backup{max-width:740px}}
+@media(min-width:760px){.welcome{min-height:calc(100svh - 235px)}.stats,.groups{max-width:740px}}
 @media(prefers-reduced-motion:no-preference){.postcards{animation:sheetIn .6s cubic-bezier(.16,.85,.25,1)}}
 
-.sheetbar .round:focus-visible{outline:2px solid #7f8b6d;border-radius:50%;outline-offset:1px}form details[open]{scroll-margin-top:78px}.backup button:disabled{display:none}
+.sheetbar .round:focus-visible{outline:2px solid #7f8b6d;border-radius:50%;outline-offset:1px}form details[open]{scroll-margin-top:78px}
 
 
 </style>
@@ -1055,7 +1055,7 @@ function profile(){
  let top=cats.map(c=>[c,data.filter(x=>x.category===c).length]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1])
  return `<h1>我的足跡</h1><div class="stats">${['全部','想去','去過'].map((s,i)=>`<button onclick="go(1,'','${i?s:''}')"><b>${i?data.filter(x=>x.status===s).length:data.length}</b>${s}</button>`).join('')}</div>
  ${top.length?`<h2>收藏分類</h2><div class="groups">${top.map(([c,n])=>`<button onclick="go(1);cat='${c}';render()">${ic(['utensils','coffee','luggage','map-pin','bed','ticket','bookmark'][cats.indexOf(c)])}${c}<span>${n}</span>${ic('chevron-right')}</button>`).join('')}</div>`:''}
- <div class="backup"><button onclick="backup()" ${data.length?'':'disabled'}>${ic('download')}備份收藏</button><small>收藏只存在此瀏覽器，清除資料前請先備份。</small></div>`
+`
 }
 function editorMarkup(id,x,field){
  return `<form><div class="row sheetbar">${closeBtn}<h2>${id?'編輯':'新增'}收藏</h2><button class="primary">儲存</button></div>
@@ -1144,7 +1144,6 @@ function detail(id){let x=find(id)
 popup(`<div class="story"><div class="row">${closeBtn}<button class="pill" onclick="edit('${id}')">${ic('pencil')}編輯</button></div>${cover(x)?`<button class="fullpic" aria-label="切換完整照片" onclick="this.classList.toggle('expand')">${pic(x)}</button>`:pic(x)}</div><div class="copy"><p class="muted">${x.category}　·　${x.status}　${esc(x.folder)}</p><h2>${esc(x.title)}</h2><p>${esc(x.note)}</p><p>${esc(x.tags)}</p><p>${esc(x.address)}　${x.cost?'NT$ '+x.cost:''}</p><div class="chips">${x.lat!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}">開啟地圖 ↗</a>`:''}${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">原始連結 ↗</a>`:''}</div><div class="row"><button class="primary" onclick="toggle('${id}')">${x.status==='去過'?'改為想去':'標為去過'}</button><button class="danger" onclick="removeItem('${id}')">刪除</button></div></div>`)}
 function toggle(id){save(data.map(x=>x.id===id?{...x,status:x.status==='去過'?'想去':'去過',sample:false}:x))}
 function removeItem(id){if(confirm('確定刪除此筆收藏？'))save(data.filter(x=>x.id!==id))}
-function backup(){let a=document.createElement('a');a.download='Orbit.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function edit(id,locate=false){
  let x=find(id)||{category:cat||'其他',folder:folder==='待整理'?'':folder}
  let field=(k,l,extra='')=>`<label>${l}<input name="${k}" value="${esc(x[k])}" ${extra}></label>`
