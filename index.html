@@ -762,6 +762,57 @@ dialog:has(.story){padding:0}
 @media(max-width:355px){.toolbar{gap:13px}.toolbar>button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+button,summary,a{touch-action:manipulation}
+button{transition:transform .26s cubic-bezier(.2,.85,.3,1.4),opacity .18s,background-color .24s}
+button:active{transform:scale(.94);opacity:.84;transition-duration:.08s}
+button.card:active,button.place:active{transform:scale(.975)}
+.quick{font-size:14px;background:#354c39;color:#fff;border-radius:26px;padding:11px 17px;gap:7px;font-weight:600;box-shadow:0 3px 8px #253f2515}
+.quick svg{height:18px;width:18px}.quick:hover svg{transform:rotate(-12deg)}.quick svg{transition:transform .28s}
+.trip{max-width:1020px;margin:0 auto}
+.triptop{display:flex;justify-content:space-between;margin:9px 0 16px;font-weight:600;color:#58664f;font-size:15px}
+.triptop small{font-weight:400}
+.tune{margin-bottom:16px;border:1px solid #e3e5dc;border-radius:17px;padding:0 15px;background:#f2f2eb}
+.tune summary{display:flex;align-items:center;gap:9px;padding:12px 0;font-size:14px;color:var(--olive);cursor:pointer;font-weight:600}
+summary::-webkit-details-marker{display:none}
+.tune svg,.actions svg{width:17px;height:17px}
+.tune summary svg:last-child{margin-left:auto;transition:transform .3s}
+.tune[open] summary svg:last-child{transform:rotate(180deg)}
+.tune[open]{padding-bottom:14px}
+.tune input,.tune select{padding:10px 6px;min-height:44px}
+.tune input[type=time]{appearance:none;-webkit-appearance:none}
+.trip #map{height:clamp(220px,32dvh,360px);border-radius:19px}
+.trip .pin{box-shadow:0 3px 9px #1333153d;background:#344e3c}
+.actions{padding:12px 4px;font-size:14px;color:var(--olive);border-bottom:1px solid #e6e6df}
+.actions a{display:flex;align-items:center;gap:4px;text-decoration:none}
+.trip section{margin:19px 0 14px}
+.trip section h2{font-size:22px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.stop{display:grid;grid-template-columns:53px 24px minmax(0,1fr);gap:0 10px;position:relative;align-items:center}
+.stop:not(:last-child):before{content:'';position:absolute;left:74px;top:34px;bottom:-34px;border-left:2px dotted #c9cfc2}
+.ordinal{background:#e4eadd;color:#31452e;font-size:13px;border-radius:50%;width:24px;line-height:24px;z-index:1;text-align:center;font-weight:700}
+.when{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.place{min-width:0;gap:12px;justify-content:start;text-align:left;height:68px}
+.thumb{display:grid;place-items:center;width:60px;height:60px;border-radius:13px;background:#ebe9df;overflow:hidden;flex-shrink:0}
+.thumb img{width:100%;height:100%;object-fit:cover;min-height:0}
+.place span:nth-child(2){min-width:0}
+.place b,.place small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place>svg{width:16px;color:#93968a;margin-left:auto;flex-shrink:0}
+.walk{grid-column:3;display:flex;gap:6px;align-items:center;padding:8px 0;font-size:12px}
+.walk svg{width:15px}.footnote{display:block;margin:20px 0;line-height:1.8}
+@media(min-width:850px){.tripbody{display:grid;grid-template-columns:1fr 1fr;gap:30px}.trip #map{height:420px}.trip section{margin-top:0}}
+@media(max-width:450px){.quick{padding:10px 13px;font-size:13px}.trip .pill{padding:9px 12px}}
+@media(max-width:370px){header .round{width:35px}.quick{padding:10px;gap:4px}.logo{font-size:30px}.logo svg{width:26px}.thumb{width:45px;height:48px}.place{gap:6px}.tune{padding-inline:8px}}
+@keyframes rise{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
+@keyframes sheetIn{from{opacity:.2;transform:translateY(36px) scale(.987)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes underline{from{transform:scaleX(.35);opacity:.25}to{transform:scaleX(1);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .stop{animation:rise .48s cubic-bezier(.16,.8,.25,1) calc(.09s + var(--i)*.075s) backwards}
+ dialog[open]{animation:sheetIn .34s cubic-bezier(.18,.84,.25,1)}
+ dialog[open]::backdrop{animation:fadeIn .28s ease-out}
+ .chosen:after{animation:underline .32s cubic-bezier(.2,.8,.25,1)}
+ .tune[open]>.row,.tune[open]>label{animation:rise .25s ease-out}
+ .story img{animation:fadeIn .35s}
+}
 
 
 </style>
@@ -845,26 +896,141 @@ function home(){
  return '<div class="toolbar">'+tabs.map((n,i)=>`<button class="${i===mode?'chosen':''}" aria-pressed="${i===mode}" onclick="mode=${i};render()">${n}</button>`).join('')+'<button class="round" aria-label="隨機再發現" title="隨機再發現" onclick="rediscover()">'+ic('shuffle')+'</button></div>'+
  (!data.length?'<div class="empty"><h2>收藏你的第一個靈感</h2><p>照片、連結，或一句想去的理由。</p><button class="primary" onclick="edit()">新增第一筆收藏</button></div>':mode===3?boards():'<div class="grid">'+cards(feed())+'</div>')
 }
+let tripRows=[],firstStop='', settingsOpen=false, previousView=''
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const clock=m=>(m>=1440?'隔日 ':'')+String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
+function quickTrip(reset=true){
+ if(reset){cat=folder='';hour='10:00';limit=1000;stops=4}
+ firstStop='';settingsOpen=false;stateFilter='';page=2;plan=true;render();scrollTo(0,0)
+}
+function routeFor(pool){
+ const start=+hour.slice(0,2)*60 + +hour.slice(3)
+ function build(first){
+  let remaining=pool.slice(),last=origin,time=start,total=0,distance=0,rows=[]
+  while(remaining.length&&rows.length<stops){
+   let next=rows.length?null:first,km=next&&last?dist(last,next):0
+   if(!next){
+    let best=Infinity
+    for(const x of remaining){
+     if(total+x.cost>limit)continue
+     let d=dist(last,x)
+     if(d>5||distance+d>12)continue
+     let score=d+(rows.some(r=>r.x.category===x.category)?.45:0)
+     if(score<best){next=x;km=d;best=score}
+    }
+   }
+   if(!next||total+next.cost>limit||km>5)break
+   remaining.splice(remaining.indexOf(next),1)
+   total+=next.cost;distance+=km
+   const walk=Math.ceil(km*15)
+   time+=walk
+   rows.push({x:next,km,walk,time})
+   time+=60;last=next
+  }
+  return {rows,total,distance,end:time,start}
+ }
+ const starts=pool.filter(x=>x.cost<=limit&&(!origin||dist(origin,x)<=5))
+ let fixed=starts.find(x=>x.id===firstStop)
+ if(!starts.length)return {rows:[],total:0,distance:0,end:start,start}
+ if(fixed)return build(fixed)
+ function score(t){
+  let cost=t.distance
+  for(let r of t.rows){
+   if(r.x.category==='美食'&&r.time<660&&!/早|豆漿|早餐/.test(r.x.title))cost+=4
+   if(r.x.category==='咖啡廳'&&r.time<660)cost-=.6
+  }
+  return cost
+ }
+ let best=build(starts[0])
+ for(let x of starts.slice(1,120)){
+  let candidate=build(x)
+  if(candidate.rows.length>best.rows.length||(candidate.rows.length===best.rows.length&&score(candidate)<score(best)))best=candidate
+ }
+ return best
+}
+function tripPage(){
+ let all=data.filter(x=>x.status==='想去'&&x.lat!=null&&x.lon!=null)
+ let mine=all.filter(x=>!x.sample)
+ let pool=(mine.length?mine:all).filter(x=>(!cat||x.category===cat)&&(!folder||(folder==='待整理'?x.inbox:x.folder===folder)))
+ let route=routeFor(pool)
+ const {rows,start,end,distance,total}=route
+ tripRows=rows
+ let eligible=pool.filter(x=>x.cost<=limit&&(!origin||dist(origin,x)<=5))
+ if(!eligible.some(x=>x.id===firstStop))firstStop=''
+ let points=rows.map(r=>r.x.lat+','+r.x.lon)
+ let link=points.length?'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+points.at(-1)+(points.length>1||origin?'&origin='+(origin?origin.lat+','+origin.lon:points[0])+'&waypoints='+points.slice(origin?0:1,-1).join('%7C'):''):''
+ let filters=`<details class="tune" ${settingsOpen?'open':''} ><summary>${ic('sliders-horizontal')} 調整行程 ${ic('chevron-down')}</summary>
+ <div class="row"><label>出發時間<input type="time" value="${hour}" onchange="hour=this.value||'10:00'"></label><label>預算 NT$<input type="number" inputmode="numeric" min="0" value="${limit}" onchange="limit=Math.max(0,+this.value)"></label><label>最多站數<input type="number" inputmode="numeric" min="1" max="12" value="${stops}" onchange="stops=Math.min(12,Math.max(1,Math.floor(this.value)))"></label></div>
+ <div class="row">${choice('cat',['全部分類',...cats],cat).replace(';render()', ';settingsOpen=true;render()')}${choice('folder',['全部收藏夾','待整理',...folders()],folder).replace(';render()', ';settingsOpen=true;render()')}</div>
+ <label>第一站<select onchange="firstStop=this.value"><option value="">自動選擇</option>${eligible.map(x=>`<option value="${esc(x.id)}" ${firstStop===x.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>
+ <div class="row"><button class="pill" onclick="${origin?'origin=null;render()':'nearby()'}">${ic('locate-fixed')}${origin?'取消定位':'從目前位置出發'}</button><button class="primary" onclick="settingsOpen=false;render()">完成</button></div></details>`
+ let message=!all.length?'先把想去的收藏加上地圖座標，就能排出行程。':!pool.length?'沒有符合篩選的地點，試試其他分類或收藏夾。':origin?'附近 5 公里內沒有符合預算的地點，請調整預算或取消定位。':'沒有符合預算的地點，請提高預算。'
+ let timeline=rows.map(({x,km,walk,time},i)=>`<article class="stop" style="--i:${Math.min(i,6)}"><div class="when">${clock(time)}</div><span class="ordinal">${i+1}</span>
+ <button class="place" onclick="detail('${x.id}')"><span class="thumb">${cover(x)?pic(x):ic('map-pin')}</span><span><b>${esc(x.title)}</b><small>${x.category} · NT$ ${x.cost}</small></span>${ic('chevron-right')}</button>
+ ${rows[i+1]?`<small class="walk">${ic('footprints')} ${rows[i+1].km.toFixed(1)} km　約 ${rows[i+1].walk} 分鐘</small>`:''}</article>`).join('')
+ return `<div class="trip"><div class="row"><h1>我的行程</h1><button class="pill" onclick="go(2)">收藏地圖 ${ic('map')}</button></div>
+ <div class="triptop"><div id="count">${rows.length} 站 · NT$ ${total}${rows.length?' · '+distance.toFixed(1)+' km':''}</div>${!mine.length&&rows.length?'<small>示例行程</small>':''}</div>
+ ${filters}
+ ${rows.length?`<div class="tripbody"><div><div id="map"></div><div class="row actions"><button onclick="swapStart()" ${eligible.length<2?'disabled':''}>${ic('shuffle')} 換一條路線</button><a target="_blank" rel="noopener noreferrer" href="${link}">Google 地圖 ${ic('arrow-up-right')}</a></div></div>
+ <div><section><h2>${clock(start)} – ${clock(end)}</h2><small>${origin?'目前位置出發':'第一站出發'}</small></section>
+ ${origin?`<small>到第一站約 ${rows[0].walk} 分鐘</small>`:''}
+ <div id="route">${timeline}</div>
+ <small class="footnote">依想去的收藏試排，站間最遠 5 公里。按直線距離每公里估 15 分鐘，每站停留 1 小時。未填費用以 0 計，出發前請確認營業時間與步行路線。</small></div></div>`:`<div class="empty"><p>${message}</p><button class="primary" onclick="${all.length?'settingsOpen=true;render()':data.length?"go(1,'','想去')":'edit()'}">${all.length?'調整條件':data.length?'管理收藏':'新增收藏'}</button></div>`}
+ </div>`
+}
+function swapStart(){
+ const options=[...$('.tune label select').options].slice(1)
+ let current=tripRows[0].x.id
+ let index=options.findIndex(o=>o.value===current)
+ firstStop=options[(index+1)%options.length].value
+ render()
+}
+function tripMap(){
+ if(!$('#map'))return
+ let points=tripRows.map(r=>[r.x.lat,r.x.lon])
+ map=L.map('map',{zoomAnimation:false,fadeAnimation:false,scrollWheelZoom:false})
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)
+ if(origin){points.unshift([origin.lat,origin.lon]);L.circleMarker(points[0],{radius:6}).addTo(map)}
+ map.fitBounds(points,{padding:[38,38],maxZoom:15,animate:false})
+ if(points.length>1){
+  L.polyline(points,{color:'#fff',weight:7}).addTo(map)
+  let line=L.polyline(points,{color:'#45634a',weight:4}).addTo(map).getElement()
+  if(line&&!reduced.matches){let len=line.getTotalLength();line.animate([{strokeDasharray:String(len),strokeDashoffset:String(len)},{strokeDasharray:String(len),strokeDashoffset:'0'}],{duration:850,easing:'ease-out'})}
+ }
+ tripRows.forEach(({x},i)=>L.marker([x.lat,x.lon],{icon:L.divIcon({className:'pin',html:'<span>'+ (i+1)+'</span>',iconSize:[32,32]})}).addTo(map).on('click',()=>detail(x.id)))
+}
+function motion(){
+ const view=[page,mode,plan,list].join('/')
+ if(view!==previousView&&!reduced.matches){
+  let targets=document.querySelectorAll('main>header~*:not(.grid),.stack .card,.list.grid .card,nav .active svg')
+  for(let [i,node] of [...targets].slice(0,14).entries()){
+   node.animate([{opacity:.25,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:370,delay:Math.min(i,5)*30,easing:'cubic-bezier(.2,.8,.25,1)',fill:'backwards'})
+  }
+ }
+ previousView=view
+}
+
 
 
 const folders=()=>[...new Set(data.map(x=>x.folder).filter(Boolean))],opts=(a,v)=>a.map(y=>`<option ${y===v?'selected':''}>${esc(y)}</option>`).join(''),choice=(name,a,v)=>`<select aria-label="${name}" onchange="${name}=this.selectedIndex?this.value:'';render()">${opts(a,v)}</select>`
 function filtered(){return data.filter(x=>(!cat||cat===x.category)&&(!stateFilter||stateFilter===x.status)&&(!folder||(folder==='待整理'?x.inbox:x.folder===folder))&&[x.title,x.category,x.note,x.tags,x.address,x.folder,x.url].join(' ').toLowerCase().includes(q.toLowerCase()))}
 function render(){
  map?.remove();map=null
- let h=`<header><button class="logo" onclick="go(0)"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="18" cy="18" r="13"/><ellipse cx="18" cy="18" rx="19" ry="6" transform="rotate(-39 18 18)"/><circle cx="28" cy="7" r="3.2" fill="currentColor" stroke="#fbfaf7"/></svg>Orbit</button><div class="row"><button class="round" aria-label="搜尋" onclick="go(1);$('#query').focus()">${ic('search')}</button><button class="round" aria-label="待整理" onclick="go(1,'待整理')">${ic('inbox')}${data.some(x=>x.inbox)?'<span class="unread"></span>':''}</button></div></header>`
+ let h=`<header><button class="logo" onclick="go(0)"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="18" cy="18" r="13"/><ellipse cx="18" cy="18" rx="19" ry="6" transform="rotate(-39 18 18)"/><circle cx="28" cy="7" r="3.2" fill="currentColor" stroke="#fbfaf7"/></svg>Orbit</button><div class="row">${page===0?`<button class="quick" onclick="quickTrip()">${ic('route')}一鍵排行程</button>`:''}<button class="round" aria-label="搜尋" onclick="go(1);$('#query').focus()">${ic('search')}</button><button class="round" aria-label="待整理" onclick="go(1,'待整理')">${ic('inbox')}${data.some(x=>x.inbox)?'<span class="unread"></span>':''}</button></div></header>`
  if(!page){h+=home()
+ }else if(page===2&&plan){h+=tripPage()
  }else if(page<3){
- h+=`<div class="row"><h1>${page===1?'我的收藏':'探索地圖'}</h1>${page===1?`<button class="round" aria-label="切換版面" onclick="list=!list;render()">${ic(list?'layout-grid':'list')}</button>`:`<button class="primary" onclick="plan=!plan;render()">${ic('route')}${plan?'顯示全部':'幫我排行程'}</button>`}</div>`
+ h+=`<div class="row"><h1>${page===1?'我的收藏':'探索地圖'}</h1>${page===1?`<button class="round" aria-label="切換版面" onclick="list=!list;render()">${ic(list?'layout-grid':'list')}</button>`:`<button class="primary" onclick="quickTrip(false)">${ic('route')}幫我排行程</button>`}</div>`
  if(page===1)h+=`<input id="query" style="margin-top:16px" value="${esc(q)}" placeholder="搜尋名稱、標籤、備註或地點" oninput="q=this.value;$('#results').innerHTML=cards(filtered());icons()">`
- h+=`<div class="chips">${['全部',...cats].map((c,i)=>`<button class="pill ${(cat||'全部')===c?'selected':''}" onclick="cat='${i?c:''}';render()">${c}</button>`).join('')}</div><div class="row" style="margin-bottom:16px">${plan?'只排想去的地點':choice('filterStatus',['全部狀態',...states],stateFilter).replace('filterStatus=','stateFilter=')}${choice('folder',['全部收藏夾','待整理',...folders()],folder)}</div>`
+ h+=`<div class="chips">${['全部',...cats].map((c,i)=>`<button class="pill ${(cat||'全部')===c?'selected':''}" onclick="cat='${i?c:''}';render()">${c}</button>`).join('')}</div><div class="row" style="margin-bottom:16px">${choice('filterStatus',['全部狀態',...states],stateFilter).replace('filterStatus=','stateFilter=')}${choice('folder',['全部收藏夾','待整理',...folders()],folder)}</div>`
  if(page===1)h+=`<div id="results" class="grid ${list?'list':''}">${cards(filtered())}</div>`
- else h+=`${plan?`<div class="row"><label>出發時間<input type="time" value="${hour}" onchange="hour=this.value||'10:00';render()"></label><label>預算 NT$<input type="number" min="0" value="${limit}" onchange="limit=Math.max(0,+this.value);render()"></label><label>最多站數<input type="number" min="1" max="12" value="${stops}" onchange="stops=Math.min(12,Math.max(1,Math.floor(this.value)));render()"></label></div>`:''}<div id="map"></div><section><h2 id="count"></h2><button onclick="nearby()">${ic('locate-fixed')}${origin?'更新位置':'離我最近'}</button></section><div id="route"></div>`
+ else h+=`<div id="map"></div><section><h2 id="count"></h2><button onclick="nearby()">${ic('locate-fixed')}${origin?'更新位置':'離我最近'}</button></section><div id="route"></div>`
  }else{
  let visit=data.filter(x=>x.status==='去過'),rank=cats.map(c=>[c,data.filter(x=>x.category===c).length]).sort((a,b)=>b[1]-a[1])
  h+=`<h1>我的足跡</h1><div class="panel row">${[['收藏',data.length],['想去',data.filter(x=>x.status==='想去').length],['去過',visit.length]].map(([s,n])=>`<button onclick="go(1,'','${s=='收藏'?'':s}')"><b style="font-size:26px">${n}</b>${s}</button>`).join('')}</div><h2>收藏偏好</h2>${rank.filter(a=>a[1]).map(([c,n])=>`<section><button onclick="go(1);cat='${c}';render()">${c}　${n} 筆</button><progress max="${data.length}" value="${n}"></progress>${Math.round(n*100/data.length)}%</section>`).join('')}<div class="panel">資料只存在目前瀏覽器。清除網站資料前請先匯出。<br><button class="pill" onclick="backup()">${ic('download')}匯出 JSON</button> <button class="pill danger" onclick="clearSamples()">移除示例</button></div><small>示例照片來自 Unsplash，非店家或景點實拍。示例地點、金額僅供試用。</small>`
  }
  $('main').innerHTML=h;$('nav').innerHTML=tabs.map((s,i)=>(i===2?'<button class="add" aria-label="新增收藏" onclick="edit()">'+ic('plus')+'</button>':'')+`<button class="${page===i?'active':''}" onclick="go(${i})">${ic(symbols[i])}${s}</button>`).join('')
- if(page===2)explore();icons()
+ if(page===2){if(plan)tripMap();else explore()}icons();motion()
 }
 
 
@@ -897,7 +1063,7 @@ function edit(id){
  v.lat=v.lat?+v.lat:null;v.lon=v.lon?+v.lon:null;v.inbox=!!v.inbox||!v.title;v.title=v.title||v.note.slice(0,30)||(v.url?new URL(v.url).hostname:'圖片收藏');v.cost=+v.cost
  if(file.size){try{let im=await createImageBitmap(file),c=document.createElement('canvas'),r=Math.min(1,850/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);v.ratio=Math.min(1.45,Math.max(.66,im.width/im.height));v.image=c.toDataURL('image/jpeg',.74)}catch{return alert('無法讀取這張照片，請試用 JPG 或 PNG。')}}
  let item={...x,...v,id:id||crypto.randomUUID(),sample:false,created:x.created||new Date().toISOString()}
- if(!id){mode=0;page=0;q=cat=folder=stateFilter='';scrollTo(0,0)}
+ if(!id){mode=0;plan=false;page=0;q=cat=folder=stateFilter='';scrollTo(0,0)}
  save(id?data.map(y=>y.id===id?item:y):[item,...data])}
 }
 function pickPoint(f){
@@ -913,22 +1079,18 @@ function suggest(f){let v=new FormData(f),s=['title','url','note'].map(k=>v.get(
 function nearby(){navigator.geolocation.getCurrentPosition(p=>{origin={lat:p.coords.latitude,lon:p.coords.longitude};render()},()=>alert('無法取得定位，請確認定位權限。'),{timeout:8000})}
 const dist=(a,b)=>111.2*Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos((a.lat+b.lat)*Math.PI/360))
 function explore(){
- let a=data.filter(x=>x.lat!=null&&(!cat||cat===x.category)&&(!folder||(folder==='待整理'?x.inbox:x.folder===folder))&&(plan?x.status==='想去':!stateFilter||x.status===stateFilter)),pts=[],total=0,from=origin,mins=+hour.slice(0,2)*60 + +hour.slice(3),html=''
+ let a=filtered().filter(x=>x.lat!=null),pts=[],html=''
  map=L.map('map',{zoomAnimation:false,fadeAnimation:false}).setView([25.04,121.53],12)
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)
- if(origin)L.circleMarker([origin.lat,origin.lon]).addTo(map).bindTooltip('目前位置')
- while(a.length&&(!plan||pts.length<stops)){
- if(from)a.sort((u,v)=>dist(from,u)-dist(from,v))
- let x=a.shift();if(plan&&total+x.cost>limit)continue
- let km=from?dist(from,x):0;mins+=Math.ceil(km*15);total+=x.cost;pts.push([x.lat,x.lon])
+ if(origin){L.circleMarker([origin.lat,origin.lon]).addTo(map).bindTooltip('目前位置');a.sort((u,v)=>dist(origin,u)-dist(origin,v))}
+ for(let x of a){
+ pts.push([x.lat,x.lon])
  L.marker(pts.at(-1),{icon:L.divIcon({className:'pin',html:String(pts.length),iconSize:[32,32]})}).addTo(map).on('click',()=>detail(x.id))
- html+=`<div class="panel"><small>${pts.length}　${plan?new Date(mins*60000).toISOString().slice(11,16)+(mins>=1440?' (+'+Math.floor(mins/1440)+'天)':'')+'　NT$ '+x.cost:''} ${from?' · '+km.toFixed(1)+' km':''}</small>${card(x)}</div>`
- if(plan){mins+=60;from=x}}
+ html+=`<div class="panel"><small>${pts.length}　${origin?dist(origin,x).toFixed(1)+' km':''}</small>${card(x)}</div>`
+ }
  if(pts.length)map.fitBounds(origin?[...pts,[origin.lat,origin.lon]]:pts,{padding:[32,32],maxZoom:15,animate:false})
- if(plan&&pts.length)L.polyline(pts,{color:'#566743',dashArray:'6 8'}).addTo(map)
- $('#count').textContent=plan?pts.length+' 站 · NT$ '+total:pts.length+' 個地點'
- $('#route').className='list';$('#route').innerHTML=(plan?'<small>由定位處或最近收藏出發，依直線距離就近排序，每公里估 15 分鐘，每站停 60 分鐘。未填費用以 0 計，未核對營業時間及路況。</small>':'')+(html||'<p>沒有符合條件的地點，請檢查座標、篩選或預算。</p>')
+ $('#count').textContent=pts.length+' 個地點'
+ $('#route').className='list';$('#route').innerHTML=html||'<p>沒有符合條件的地點，請檢查座標或篩選。</p>'
 }
 render()
 </script></html>
-
